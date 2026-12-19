@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#F5F0E6" />
+<meta name="description" content="用代码逻辑，写几行人间诗意：Joseph Wang 与 Antigravity 作画、题诗、狂草与篆印互动线上展卷" />
+<meta property="og:title" content="用代码逻辑，写几行人间诗意｜Antigravity 作画题诗" />
+<meta property="og:description" content="当 AI 不只是效率工具：一次作画、赋诗、溯源狂草与金石篆印的小实验。" />
+<title>用代码逻辑，写几行人间诗意｜Antigravity 作画题诗</title>
+<style>
+:root {
+  --paper: #F5F0E6;
+  --paper-elevated: #FBF8F2;
+  --paper-deep: #EAE2D3;
+  --ink: #1B1E22;
+  --ink-soft: #4F555C;
+  --ink-muted: #848A90;
+  --cinnabar: #B63226;
+  --cinnabar-soft: rgba(182, 50, 38, 0.10);
+  --indigo: #264361;
+  --indigo-soft: rgba(38, 67, 97, 0.08);
+  --border: rgba(27, 30, 34, 0.10);
+  --border-strong: rgba(27, 30, 34, 0.18);
+  --shadow-sm: 0 6px 24px rgba(27, 30, 34, 0.06);
+  --shadow-md: 0 18px 48px rgba(27, 30, 34, 0.10);
+  --shadow-lg: 0 28px 72px rgba(27, 30, 34, 0.16);
+  --serif: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif CN", "SimSun", Georgia, serif;
+  --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-stamp: cubic-bezier(0.18, 0.89, 0.32, 1.18);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  overflow-x: hidden;
+  line-height: 1.75;
+  position: relative;
+}
+
+/* Subtle Xuan paper fiber texture overlay */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.42;
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(38, 67, 97, 0.055), transparent 42%),
+    radial-gradient(circle at 86% 28%, rgba(182, 50, 38, 0.045), transparent 38%),
+    radial-gradient(circle at 50% 82%, rgba(27, 30, 34, 0.04), transparent 46%),
+    repeating-linear-gradient(0deg, rgba(27,30,34,0.012) 0px, rgba(27,30,34,0.012) 1px, transparent 1px, transparent 4px);
+}
+
+/* Top reading progress hairline */
+.progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2.5px;
+  width: 0%;
+  background: linear-gradient(90deg, var(--indigo), var(--cinnabar));
+  z-index: 120;
+  transition: width 0.08s linear;
+}
+
+/* Sticky glassmorphic nav */
+.site-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 20px 10px;
+  background: rgba(245, 240, 230, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(27, 30, 34, 0.07);
+  transition: box-shadow 0.3s var(--ease-out), background 0.3s var(--ease-out);
+}
+
+.site-nav.scrolled {
+  background: rgba(245, 240, 230, 0.92);
+  box-shadow: 0 6px 24px rgba(27, 30, 34, 0.06);
+}
+
+.nav-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.brand-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--cinnabar);
+  transform: rotate(45deg);
+  display: inline-block;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.nav-links::-webkit-scrollbar { display: none; }
+
+.nav-links a {
+  text-decoration: none;
+  color: var(--ink-soft);
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+  transition: all 0.25s var(--ease-out);
+}
+
+.nav-links a:hover,
+.nav-links a.active {
+  color: var(--ink);
+  background: rgba(27, 30, 34, 0.07);
+}
+
+.nav-links a.active {
+  color: var(--cinnabar);
+  background: var(--cinnabar-soft);
+  font-weight: 600;
+}
+
+main {
+  position: relative;
+  z-index: 1;
+}
+
+.container {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* HERO SECTION */
+.hero {
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: 108px 0 64px;
+  position: relative;
+  overflow: hidden;
+}
+
+.ink-cloud {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+  pointer-events: none;
+  z-index: 0;
+  animation: drift 18s ease-in-out infinite alternate;
+}
+.ink-cloud.one {
+  width: 460px;
+  height: 460px;
+  top: -80px;
+  right: -100px;
+  background: radial-gradient(circle, rgba(38, 67, 97, 0.13), transparent 70%);
+}
+.ink-cloud.two {
+  width: 380px;
+  height: 380px;
+  bottom: -60px;
+  left: -90px;
+  background: radial-gradient(circle, rgba(182, 50, 38, 0.09), transparent 70%);
+  animation-delay: -6s;
+}
+
+@keyframes drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(28px, -22px, 0) scale(1.08); }
+}
+
+.hero-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 56px;
+  align-items: center;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--cinnabar);
+  font-weight: 600;
+  margin-bottom: 22px;
+  opacity: 0;
+  transform: translateY(14px);
+  animation: heroIn 0.8s var(--ease-out) 0.1s forwards;
+}
+
+.eyebrow::before {
+  content: "";
+  width: 24px;
+  height: 1.5px;
+  background: var(--cinnabar);
+}
+
+.hero-title {
+  font-family: var(--serif);
+  font-size: clamp(36px, 5.2vw, 62px);
+  line-height: 1.22;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  margin-bottom: 24px;
+  opacity: 0;
+  transform: translateY(20px);
+  animation: heroIn 0.9s var(--ease-out) 0.22s forwards;
+}
+
+.hero-title .accent {
+  color: var(--indigo);
+  position: relative;
+  display: inline-block;
+}
+
+.hero-title .accent::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4px;
+  height: 8px;
+  background: rgba(182, 50, 38, 0.14);
+  z-index: -1;
+  border-radius: 2px;
+}
+
+.hero-subtitle {
+  font-size: clamp(15px, 1.45vw, 18px);
+  color: var(--ink-soft);
+  max-width: 540px;
+  line-height: 1.85;
+  margin-bottom: 34px;
+  opacity: 0;
+  transform: translateY(20px);
+  animation: heroIn 0.9s var(--ease-out) 0.36s forwards;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  opacity: 0;
+  transform: translateY(18px);
+  animation: heroIn 0.9s var(--ease-out) 0.48s forwards;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--ink);
+  color: #FAF7F0;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  padding: 13px 26px;
+  border-radius: 999px;
+  border: 1px solid var(--ink);
+  cursor: pointer;
+  transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out), background 0.25s;
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(27, 30, 34, 0.18);
+  background: #2C3138;
+}
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  padding: 12px 22px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+  transition: all 0.25s var(--ease-out);
+}
+.btn-ghost:hover {
+  border-color: var(--cinnabar);
+  color: var(--cinnabar);
+  background: var(--cinnabar-soft);
+}
+
+.hero-meta {
+  margin-top: 30px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--ink-muted);
+  letter-spacing: 0.08em;
+  opacity: 0;
+  animation: heroIn 0.9s var(--ease-out) 0.6s forwards;
+}
+
+/* Hero Right: Dual Seal Exhibition Plaque */
+.hero-plaque {
+  background: var(--paper-elevated);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 34px 30px;
+  box-shadow: var(--shadow-md);
+  position: relative;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(24px) scale(0.98);
+  animation: heroIn 1s var(--ease-out) 0.32s forwards;
+}
+
+.hero-plaque::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 1px solid rgba(27, 30, 34, 0.07);
+  border-radius: 14px;
+  pointer-events: none;
+}
+
+.plaque-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  position: relative;
+  z-index: 1;
+}
+
+.plaque-tag {
+  font-family: var(--serif);
+  font-size: 13px;
+  color: var(--ink-muted);
+  letter-spacing: 0.18em;
+}
+
+.plaque-year {
+  font-size: 12px;
+  color: var(--cinnabar);
+  background: var(--cinnabar-soft);
+  padding: 4px 10px;
+  border-radius: 999px;
+  letter-spacing: 0.1em;
+}
+
+.seal-showcase {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-bottom: 24px;
+  position: relative;
+  z-index: 1;
+}
+
+.seal-card {
+  background: rgba(245, 240, 230, 0.72);
+  border: 1px solid rgba(27, 30, 34, 0.07);
+  border-radius: 14px;
+  padding: 20px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: transform 0.3s var(--ease-out), border-color 0.3s, box-shadow 0.3s;
+}
+
+.seal-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(182, 50, 38, 0.32);
+  box-shadow: 0 12px 28px rgba(182, 50, 38, 0.09);
+}
+
+.seal-card img {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(182, 50, 38, 0.16));
+  opacity: 0;
+  transform: scale(1.25) rotate(-4deg);
+  animation: stampDrop 0.7s var(--ease-stamp) 0.72s forwards;
+}
+.seal-card:nth-child(2) img {
+  animation-delay: 0.9s;
+}
+
+.seal-card-title {
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--ink);
+}
+
+.seal-card-sub {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.plaque-quote {
+  position: relative;
+  z-index: 1;
+  border-top: 1px solid rgba(27, 30, 34, 0.08);
+  padding-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--serif);
+  font-size: 14px;
+  color: var(--ink-soft);
+  letter-spacing: 0.06em;
+}
+
+.hint-chip {
+  font-family: var(--sans);
+  font-size: 11px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+@keyframes heroIn {
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes stampDrop {
+  0% { opacity: 0; transform: scale(1.26) rotate(-4deg); }
+  65% { opacity: 1; transform: scale(0.95) rotate(0.5deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+/* SECTION BASE & SCROLL REVEAL */
+section.band {
+  padding: 88px 0;
+  position: relative;
+}
+
+section.band + section.band {
+  border-top: 1px solid rgba(27, 30, 34, 0.06);
+}
+
+.section-header {
+  margin-bottom: 44px;
+}
+
+.section-kicker {
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  color: var(--cinnabar);
+  font-weight: 600;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.section-kicker::before {
+  content: "";
+  width: 18px;
+  height: 1.5px;
+  background: var(--cinnabar);
+}
+
+.section-title {
+  font-family: var(--serif);
+  font-size: clamp(26px, 3.4vw, 40px);
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  margin-bottom: 12px;
+}
+
+.section-desc {
+  font-size: 15px;
+  color: var(--ink-soft);
+  max-width: 640px;
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  filter: blur(4px);
+  transition: opacity 0.85s var(--ease-out), transform 0.85s var(--ease-out), filter 0.85s var(--ease-out);
+}
+
+.reveal.in-view {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+}
+
+/* PROFILE DUAL CARDS */
+.profile-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-bottom: 34px;
+}
+
+.profile-card {
+  background: var(--paper-elevated);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 32px 30px;
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-out);
+}
+
+.profile-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+}
+
+.profile-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3.5px;
+}
+.profile-card.tech::before { background: var(--indigo); }
+.profile-card.art::before { background: var(--cinnabar); }
+
+.card-badge {
+  display: inline-block;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-bottom: 16px;
+  font-weight: 600;
+}
+.profile-card.tech .card-badge {
+  color: var(--indigo);
+  background: var(--indigo-soft);
+}
+.profile-card.art .card-badge {
+  color: var(--cinnabar);
+  background: var(--cinnabar-soft);
+}
+
+.profile-card h3 {
+  font-family: var(--serif);
+  font-size: 22px;
+  letter-spacing: 0.05em;
+  margin-bottom: 14px;
+}
+
+.profile-card p {
+  font-size: 15px;
+  color: var(--ink-soft);
+  line-height: 1.85;
+  margin-bottom: 12px;
+}
+.profile-card p:last-child { margin-bottom: 0; }
+
+/* INTERACTIVE 4-STEP CRAFT STRIP */
+.craft-panel {
+  background: var(--paper-elevated);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 26px 28px;
+  box-shadow: var(--shadow-sm);
+}
+
+.craft-label {
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: var(--ink-muted);
+  margin-bottom: 14px;
+}
+
+.craft-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.craft-tab {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--paper);
+  color: var(--ink-soft);
+  border-radius: 12px;
+  padding: 12px 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.25s var(--ease-out);
+  font-family: var(--sans);
+}
+
+.craft-tab .step-num {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+
+.craft-tab .step-name {
+  display: block;
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.craft-tab.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(27, 30, 34, 0.14);
+}
+
+.craft-tab.active .step-num { color: rgba(250, 247, 240, 0.68); }
+.craft-tab.active .step-name { color: #FAF7F0; }
+
+.craft-body {
+  background: rgba(245, 240, 230, 0.65);
+  border-radius: 14px;
+  padding: 18px 22px;
+  font-size: 14.5px;
+  color: var(--ink-soft);
+  line-height: 1.85;
+  min-height: 78px;
+  transition: opacity 0.25s ease;
+}
+
+.craft-body strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* GALLERY EXHIBITION STAGE */
+.exhibit-grid {
+  display: grid;
+  grid-template-columns: 1.08fr 0.92fr;
+  gap: 52px;
+  align-items: center;
+}
+
+.exhibit-grid.reverse .artwork-col { order: 2; }
+.exhibit-grid.reverse .story-col { order: 1; }
+
+.artwork-stage {
+  background: var(--paper-elevated);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 18px;
+  box-shadow: var(--shadow-md);
+  transition: transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-out);
+}
+
+.artwork-stage:hover {
+  box-shadow: var(--shadow-lg);
+}
+
+.frame-mat {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #ECE5D8;
+  cursor: zoom-in;
+  aspect-ratio: 832 / 1248;
+}
+
+.frame-mat.rabbit-ratio {
+  aspect-ratio: 1092 / 1350;
+}
+
+.frame-mat img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #17273A;
+  transition: opacity 0.55s var(--ease-out), transform 0.65s var(--ease-out);
+}
+
+.frame-mat.light-bg img {
+  background: #F4EFE4;
+}
+
+.frame-mat:hover img.active-img {
+  transform: scale(1.022);
+}
+
+.frame-mat img.layer-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(1.03);
+}
+
+.zoom-pill {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 3;
+  background: rgba(27, 30, 34, 0.72);
+  color: #FAF7F0;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  letter-spacing: 0.06em;
+  pointer-events: none;
+}
+
+.artwork-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.seg-control {
+  display: inline-flex;
+  background: var(--paper-deep);
+  padding: 4px;
+  border-radius: 999px;
+  gap: 4px;
+}
+
+.seg-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.25s var(--ease-out);
+}
+
+.seg-btn.active {
+  background: var(--paper-elevated);
+  color: var(--ink);
+  box-shadow: 0 2px 8px rgba(27, 30, 34, 0.10);
+  font-weight: 600;
+}
+
+.artwork-caption {
+  font-size: 12px;
+  color: var(--ink-muted);
+  letter-spacing: 0.05em;
+}
+
+/* POETRY & STORY COLUMN */
+.work-num {
+  font-family: var(--serif);
+  font-size: 13px;
+  letter-spacing: 0.24em;
+  color: var(--cinnabar);
+  margin-bottom: 8px;
+}
+
+.work-title {
+  font-family: var(--serif);
+  font-size: clamp(28px, 3.2vw, 38px);
+  letter-spacing: 0.08em;
+  margin-bottom: 18px;
+  line-height: 1.28;
+}
+
+.poem-box {
+  background: var(--paper-elevated);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 28px 28px 24px;
+  margin-bottom: 22px;
+  position: relative;
+  box-shadow: var(--shadow-sm);
+}
+
+.poem-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed rgba(27, 30, 34, 0.12);
+}
+
+.poem-form-tag {
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--ink-muted);
+}
+
+.layout-toggle {
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-size: 12px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.layout-toggle:hover {
+  border-color: var(--indigo);
+  color: var(--indigo);
+}
+
+.poem-lines {
+  font-family: var(--serif);
+  font-size: clamp(20px, 2.2vw, 25px);
+  line-height: 2.05;
+  letter-spacing: 0.16em;
+  color: var(--ink);
+  transition: all 0.35s var(--ease-out);
+}
+
+.poem-lines .line {
+  display: block;
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.75s var(--ease-out), transform 0.75s var(--ease-out);
+}
+
+.reveal.in-view .poem-lines .line {
+  opacity: 1;
+  transform: translateY(0);
+}
+.reveal.in-view .poem-lines .line:nth-child(2) { transition-delay: 0.14s; }
+.reveal.in-view .poem-lines .line:nth-child(3) { transition-delay: 0.28s; }
+.reveal.in-view .poem-lines .line:nth-child(4) { transition-delay: 0.42s; }
+
+/* Classical vertical scroll typography toggle */
+.poem-lines.vertical {
+  writing-mode: vertical-rl;
+  -webkit-writing-mode: vertical-rl;
+  margin: 4px auto 4px;
+  min-height: 250px;
+  max-height: 310px;
+  line-height: 2.25;
+  letter-spacing: 0.22em;
+}
+
+.work-note {
+  font-size: 15px;
+  color: var(--ink-soft);
+  line-height: 1.88;
+  margin-bottom: 22px;
+}
+
+.seal-vignette {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--paper-elevated);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 18px 10px 12px;
+  cursor: pointer;
+  transition: all 0.28s var(--ease-out);
+}
+
+.seal-vignette:hover {
+  border-color: rgba(182, 50, 38, 0.35);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(182, 50, 38, 0.08);
+}
+
+.seal-vignette img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+
+.seal-vignette-text strong {
+  display: block;
+  font-family: var(--serif);
+  font-size: 14.5px;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+}
+
+.seal-vignette-text span {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+/* COLOPHON & INTERACTIVE STAMP */
+.colophon-card {
+  background: var(--paper-elevated);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 46px 38px;
+  box-shadow: var(--shadow-md);
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.colophon-card::before {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  border: 1px solid rgba(27, 30, 34, 0.06);
+  border-radius: 16px;
+  pointer-events: none;
+}
+
+.colophon-quote {
+  font-family: var(--serif);
+  font-size: clamp(20px, 2.5vw, 28px);
+  line-height: 1.65;
+  letter-spacing: 0.08em;
+  max-width: 680px;
+  margin: 0 auto 14px;
+  color: var(--ink);
+  position: relative;
+  z-index: 1;
+}
+
+.colophon-sub {
+  font-size: 14.5px;
+  color: var(--ink-soft);
+  margin-bottom: 28px;
+  position: relative;
+  z-index: 1;
+}
+
+.stamp-pad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  position: relative;
+  z-index: 1;
+}
+
+.stamp-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.stamp-btn {
+  appearance: none;
+  border: 1px solid rgba(182, 50, 38, 0.36);
+  background: var(--cinnabar-soft);
+  color: var(--cinnabar);
+  font-family: var(--serif);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  padding: 10px 20px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.25s var(--ease-out);
+}
+
+.stamp-btn:hover {
+  background: var(--cinnabar);
+  color: #FAF7F0;
+  transform: translateY(-2px);
+}
+
+.stamp-stage {
+  min-height: 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.stamped-seal {
+  width: 86px;
+  height: 86px;
+  object-fit: contain;
+  animation: stampThud 0.55s var(--ease-stamp) forwards;
+}
+
+.stamped-caption {
+  font-family: var(--serif);
+  font-size: 12.5px;
+  letter-spacing: 0.16em;
+  color: var(--cinnabar);
+}
+
+@keyframes stampThud {
+  0% { opacity: 0; transform: scale(1.65) rotate(-10deg); filter: blur(2px); }
+  60% { opacity: 1; transform: scale(0.92) rotate(1.5deg); filter: blur(0); }
+  100% { opacity: 1; transform: scale(1) rotate(-2deg); }
+}
+
+footer {
+  text-align: center;
+  padding: 36px 20px calc(40px + env(safe-area-inset-bottom, 0px));
+  font-size: 13px;
+  color: var(--ink-muted);
+  letter-spacing: 0.1em;
+}
+
+/* MODAL / LIGHTBOX */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(15, 17, 20, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s var(--ease-out);
+}
+
+.modal.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.modal-bar {
+  position: fixed;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  left: 20px;
+  right: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #F5F0E6;
+  z-index: 210;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.modal-title {
+  font-family: var(--serif);
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  color: rgba(245, 240, 230, 0.9);
+}
+
+.modal-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.modal-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.10);
+  color: #FAF7F0;
+  font-size: 13px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.modal-btn:hover { background: rgba(255, 255, 255, 0.22); }
+
+.modal-body {
+  max-width: 92vw;
+  max-height: 78vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.modal-img {
+  max-width: 88vw;
+  max-height: 72vh;
+  object-fit: contain;
+  border-radius: 10px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.48);
+  transition: transform 0.35s var(--ease-out);
+  cursor: zoom-in;
+}
+
+.modal-img.zoomed {
+  max-width: none;
+  max-height: none;
+  width: min(1350px, 185vw);
+  cursor: zoom-out;
+}
+
+.modal-img.seal-preview {
+  background: #F5F0E6;
+  padding: 28px;
+  max-width: min(360px, 78vw);
+  max-height: 50vh;
+}
+
+.modal-desc {
+  color: rgba(245, 240, 230, 0.82);
+  font-size: 14px;
+  max-width: 560px;
+  text-align: center;
+  line-height: 1.75;
+}
+
+/* RESPONSIVE BREAKPOINTS */
+@media (max-width: 960px) {
+  .hero {
+    min-height: auto;
+    padding: 96px 0 48px;
+  }
+  .hero-grid,
+  .exhibit-grid,
+  .profile-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .exhibit-grid.reverse .artwork-col { order: 1; }
+  .exhibit-grid.reverse .story-col { order: 2; }
+  .craft-tabs {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  section.band {
+    padding: 60px 0;
+  }
+  .container {
+    padding: 0 18px;
+  }
+  .hero-plaque {
+    padding: 24px 20px;
+  }
+  .poem-box {
+    padding: 22px 20px;
+  }
+  .colophon-card {
+    padding: 34px 22px;
+  }
+}
+
+@media (max-width: 480px) {
+  .brand span:last-child {
+    font-size: 14.5px;
+  }
+  .nav-links a {
+    font-size: 12px;
+    padding: 5px 10px;
+  }
+  .seal-card img {
+    width: 78px;
+    height: 78px;
+  }
+  .artwork-stage {
+    padding: 12px;
+    border-radius: 18px;
+  }
+  .poem-lines {
+    font-size: 19px;
+    letter-spacing: 0.12em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  .reveal { opacity: 1; transform: none; filter: none; }
+}
+</style>
+</head>
+<body>
+<div class="progress-bar" id="progressBar"></div>
+
+<nav class="site-nav" id="siteNav">
+  <div class="nav-inner">
+    <a class="brand" href="#top"><span class="brand-dot"></span><span>墨 · 码</span></a>
+    <div class="nav-links" id="navLinks">
+      <a href="#top" class="active">序言</a>
+      <a href="#about">人物与技法</a>
+      <a href="#work1">天高任鸟飞</a>
+      <a href="#work2">蓝底白兔图</a>
+      <a href="#colophon">落印</a>
+    </div>
+  </div>
+</nav>
+
+<main id="top">
+  <!-- HERO -->
+  <header class="hero">
+    <div class="ink-cloud one"></div>
+    <div class="ink-cloud two"></div>
+    <div class="container">
+      <div class="hero-grid">
+        <div>
+          <div class="eyebrow">Antigravity · 作画 · 题诗 · 篆印</div>
+          <h1 class="hero-title">用代码逻辑<br />写几行<span class="accent">人间诗意</span></h1>
+          <p class="hero-subtitle">
+            当 AI 不只是写代码、算数据的效率工具，而是一位一起观画、敲平仄、查盛唐狂草笔顺、细修朱文印蜕的创作搭档。这是一次个人小实验的线上展卷。
+          </p>
+          <div class="hero-actions">
+            <a href="#work1" class="btn-primary">步入展卷 ↓</a>
+            <a href="#about" class="btn-ghost">作者与技法</a>
+          </div>
+          <div class="hero-meta">
+            <span>Joseph Wang</span>
+            <span>·</span>
+            <span>北京</span>
+            <span>·</span>
+            <span>双端互动展页</span>
+          </div>
+        </div>
+
+        <div class="hero-plaque">
+          <div class="plaque-top">
+            <span class="plaque-tag">钤印题签 · 两方自刻朱文</span>
+            <span class="plaque-year">2026 实验卷一</span>
+          </div>
+          <div class="seal-showcase">
+            <div class="seal-card" onclick="openSealModal(1)">
+              <img data-asset="seal1" alt="天高任鸟飞朱文印" />
+              <div class="seal-card-title">天高任鸟飞</div>
+              <div class="seal-card-sub">点击放大赏印</div>
+            </div>
+            <div class="seal-card" onclick="openSealModal(2)">
+              <img data-asset="seal2" alt="耳清心定朱文印" />
+              <div class="seal-card-title">耳清心定</div>
+              <div class="seal-card-sub">点击放大赏印</div>
+            </div>
+          </div>
+          <div class="plaque-quote">
+            <span>理性的工程方法，打磨感性的中国笔墨</span>
+            <span class="hint-chip">点击画作可高清放大</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- PROFILE & CRAFT -->
+  <section class="band" id="about">
+    <div class="container">
+      <div class="section-header reveal">
+        <div class="section-kicker">ABOUT · 关于实验者</div>
+        <h2 class="section-title">有一点理工男，又有一点文艺男</h2>
+        <p class="section-desc">比起空谈更大的模型参数，更享受把 AI 的工程能力真正落到具体的生活、学习与审美小实验里。</p>
+      </div>
+
+      <div class="profile-grid">
+        <article class="profile-card tech reveal">
+          <span class="card-badge">理工那一面 · PHYSICS &amp; AI</span>
+          <h3>物理学底色，十年 AI 实践</h3>
+          <p>香港科技大学物理学学士，哥伦比亚大学物理学博士，长期深耕机器学习、深度学习与 AI 应用落地，现居北京。</p>
+          <p>习惯先拆解第一性原理，再动手搭工具：哪怕是写一行狂草或刻一方印，也忍不住去量笔画粗细、验笔顺连接与留白比例。</p>
+        </article>
+
+        <article class="profile-card art reveal">
+          <span class="card-badge">文艺那一面 · INK &amp; POETRY</span>
+          <h3>笔墨诗词里的一方自留地</h3>
+          <p>偏爱山川自然、古典绝句、唐代狂草的气韵与金石印章的满印张力。</p>
+          <p>这组作品并非「一句提示词一键出图」，而是与 Antigravity 像传统文人一样逐字改韵脚、对照真迹修牵丝、反反复复雕琢十几稿后才落印封卷。</p>
+        </article>
+      </div>
+
+      <div class="craft-panel reveal">
+        <div class="craft-label">BEHIND THE SCENES · 点按查看四步共创工法</div>
+        <div class="craft-tabs" role="tablist">
+          <button class="craft-tab active" data-step="0" role="tab" aria-selected="true">
+            <span class="step-num">STEP 01</span>
+            <span class="step-name">观画立意</span>
+          </button>
+          <button class="craft-tab" data-step="1" role="tab" aria-selected="false">
+            <span class="step-num">STEP 02</span>
+            <span class="step-name">定韵赋诗</span>
+          </button>
+          <button class="craft-tab" data-step="2" role="tab" aria-selected="false">
+            <span class="step-num">STEP 03</span>
+            <span class="step-name">狂草溯源</span>
+          </button>
+          <button class="craft-tab" data-step="3" role="tab" aria-selected="false">
+            <span class="step-num">STEP 04</span>
+            <span class="step-name">篆刻落印</span>
+          </button>
+        </div>
+        <div class="craft-body" id="craftBody"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WORK 1 -->
+  <section class="band" id="work1">
+    <div class="container">
+      <div class="exhibit-grid">
+        <div class="artwork-col reveal">
+          <div class="artwork-stage" data-tilt>
+            <div class="frame-mat light-bg" onclick="openArtworkModal('work1')">
+              <img class="active-img" data-asset="work1" alt="天高任鸟飞 水墨题诗落印成品" />
+              <span class="zoom-pill">点击高清赏画</span>
+            </div>
+            <div class="artwork-toolbar">
+              <span class="artwork-caption">水墨设色 · 狂草七绝题款 · 朱文印</span>
+              <span class="artwork-caption">手机与电脑均支持双倍细节放大</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="story-col reveal">
+          <div class="work-num">EXHIBIT 01 · 展品一</div>
+          <h2 class="work-title">《天高任鸟飞》</h2>
+
+          <div class="poem-box">
+            <div class="poem-toolbar">
+              <span class="poem-form-tag">七言绝句 · 题水墨轻鸥图</span>
+              <button class="layout-toggle" onclick="togglePoemDir('poem1', this)">切换竖排古卷</button>
+            </div>
+            <div class="poem-lines" id="poem1">
+              <span class="line">风卷烟波山影淡，</span>
+              <span class="line">轻鸥掠水掌中归。</span>
+              <span class="line">平生最爱无猜处，</span>
+              <span class="line">肯落人间也肯飞。</span>
+            </div>
+          </div>
+
+          <p class="work-note">
+            烟波浩渺里远山退作淡影，一只轻鸥掠水而来，既肯亲近掌心，又随时可振翅入高天。全幅借虚实水墨留出呼吸感，再以舒展行草竖题于左上留白，压一方「天高任鸟飞」朱文印收住气口。
+          </p>
+
+          <button class="seal-vignette" onclick="openSealModal(1)" type="button">
+            <img data-asset="seal1" alt="天高任鸟飞印蜕" />
+            <span class="seal-vignette-text">
+              <strong>朱文印 · 天高任鸟飞</strong>
+              <span>点击放大查看小篆章法与边款细节</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WORK 2 -->
+  <section class="band" id="work2">
+    <div class="container">
+      <div class="exhibit-grid reverse">
+        <div class="artwork-col reveal">
+          <div class="artwork-stage" data-tilt>
+            <div class="frame-mat rabbit-ratio" id="rabbitFrame" onclick="openArtworkModal('work2')">
+              <img id="rabbitImgFinal" class="active-img" data-asset="work2Final" alt="题蓝底白兔图 成品" />
+              <img id="rabbitImgInk" class="layer-hidden" data-asset="work2Ink" alt="题蓝底白兔图 宣纸纯墨真迹题款" style="background:#F4EFE4;" />
+              <span class="zoom-pill" id="rabbitZoomHint">点击高清赏画</span>
+            </div>
+            <div class="artwork-toolbar">
+              <div class="seg-control" role="tablist" aria-label="视图切换">
+                <button class="seg-btn active" id="btnRabbitFinal" onclick="switchRabbitView('final')" type="button">蓝底题诗成品</button>
+                <button class="seg-btn" id="btnRabbitInk" onclick="switchRabbitView('ink')" type="button">纯墨宣纸母版</button>
+              </div>
+              <span class="artwork-caption">可实时对比白字成画与黑墨母版</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="story-col reveal">
+          <div class="work-num">EXHIBIT 02 · 展品二</div>
+          <h2 class="work-title">《题蓝底白兔图》</h2>
+
+          <div class="poem-box">
+            <div class="poem-toolbar">
+              <span class="poem-form-tag">五言绝句 · 十四稿精修定本</span>
+              <button class="layout-toggle" onclick="togglePoemDir('poem2', this)">切换竖排古卷</button>
+            </div>
+            <div class="poem-lines" id="poem2">
+              <span class="line">一片晴蓝里，</span>
+              <span class="line">霜毫点漆明。</span>
+              <span class="line">风来先竖耳，</span>
+              <span class="line">端坐自无惊。</span>
+            </div>
+          </div>
+
+          <p class="work-note">
+            一抹沉静石青晴蓝，衬出白兔点漆般清亮的眼眸。风过草动，双耳敏锐先竖，心却稳稳端坐不惊。这幅题款前后迭代十四版：逐字查证楷书与盛唐狂草笔顺，修正出锋漏斗渐细的游丝粗细，再落一方「耳清心定」朱文印。点按图下按钮，可切换对照纯墨宣纸原稿。
+          </p>
+
+          <button class="seal-vignette" onclick="openSealModal(2)" type="button">
+            <img data-asset="seal2" alt="耳清心定印蜕" />
+            <span class="seal-vignette-text">
+              <strong>朱文印 · 耳清心定</strong>
+              <span>点击放大查看单点借边与满印张力</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COLOPHON -->
+  <section class="band" id="colophon">
+    <div class="container">
+      <div class="colophon-card reveal">
+        <p class="colophon-quote">「用最理性的代码与工程方法，<br />去打磨最感性的中国笔墨与诗意。」</p>
+        <p class="colophon-sub">展卷至此，不妨亲手挑一方印，在卷尾钤下一枚朱红留念。</p>
+        <div class="stamp-pad">
+          <div class="stamp-controls">
+            <button class="stamp-btn" onclick="stampColophon(1)" type="button">钤「天高任鸟飞」印</button>
+            <button class="stamp-btn" onclick="stampColophon(2)" type="button">钤「耳清心定」印</button>
+          </div>
+          <div class="stamp-stage" id="stampStage">
+            <span style="font-size:13px;color:var(--ink-muted);letter-spacing:0.12em;">点击上方按钮体验落印</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Joseph Wang · 北京 · Made with Antigravity · 2026
+</footer>
+
+<!-- LIGHTBOX / SEAL MODAL -->
+<div class="modal" id="modal" role="dialog" aria-modal="true" onclick="handleModalBgClick(event)">
+  <div class="modal-bar">
+    <div class="modal-title" id="modalTitle"></div>
+    <div class="modal-actions">
+      <button class="modal-btn" id="modalZoomBtn" onclick="toggleModalZoom()" type="button">放大细节</button>
+      <button class="modal-btn" onclick="closeModal()" type="button">关闭 ✕</button>
+    </div>
+  </div>
+  <div class="modal-body" id="modalBody">
+    <img id="modalImg" class="modal-img" alt="" onclick="toggleModalZoom()" />
+    <p id="modalDesc" class="modal-desc"></p>
+  </div>
+</div>
+
+<script>
+const ASSETS = {
+  work1: {
+    src: "./assets/work1_tiangao.webp",
+    title: "《天高任鸟飞》· 高清全卷",
+    desc: "水墨轻鸥图与七绝狂草题款，可点击图片切换双倍放大细看笔墨纹理。"
+  },
+  work2Final: {
+    src: "./assets/work2_rabbit_final.webp",
+    title: "《题蓝底白兔图》· 蓝底题诗定本（v14）",
+    desc: "白字狂草顺势落于石青底色，与朱文「耳清心定」印形成冷暖呼应。"
+  },
+  work2Ink: {
+    src: "./assets/work2_rabbit_ink.webp",
+    title: "《题蓝底白兔图》· 宣纸纯墨母版（v14）",
+    desc: "还原盛唐狂草笔顺与漏斗形渐细游丝，先在白宣上逐字核验墨色与笔意，再落于蓝底原画。"
+  },
+  seal1: {
+    src: "./assets/seal1_tiangao.webp",
+    title: "朱文印 · 天高任鸟飞",
+    desc: "据小篆字源排布五字章法，疏密呼应，用于《天高任鸟飞》题款收束气口。"
+  },
+  seal2: {
+    src: "./assets/seal2_erqing.webp",
+    title: "朱文印 · 耳清心定（v5 定本）",
+    desc: "反复微调四字与印边关系：保留「心」「定」「清」自然单点借边的满印张力，同时为「耳」字顶横留出清晰白隙，不吞边框。"
+  }
+};
+
+// Hydrate all images from deduplicated asset table immediately
+document.querySelectorAll("img[data-asset]").forEach(img => {
+  const key = img.getAttribute("data-asset");
+  if (ASSETS[key]) img.src = ASSETS[key].src;
+});
+
+const CRAFT_STEPS = [
+  "<strong>先读画，再定情绪：</strong>不套陈词滥调，而是从画面里最抓人的瞬间切入：轻鸥肯落掌心又肯入高天的「无猜」，白兔风动先竖耳却神定不惊的「耳清心定」。",
+  "<strong>逐字敲平仄与画面留白：</strong>先定五绝或七绝格律，反复删掉多余形容词，让每句诗像白描一样紧贴画面视觉焦点，同时为书法落位预留舒朗的呼吸空间。",
+  "<strong>拒绝生图模型乱造假字：</strong>从怀素《自叙帖》、张旭《古诗四帖》等盛唐真迹溯源草法，核对楷书起收笔顺，修正浓墨顿笔出锋的「漏斗形渐细游丝」，光《题蓝底白兔图》便打磨了十四稿。",
+  "<strong>依《说文》小篆嵌合刻朱文：</strong>不用模型瞎画印章，而是查权威小篆字形、手调字距粗细与「单点借边不吞框」的金石章法，最终压印成卷。"
+];
+
+// Craft tab switcher
+const craftBody = document.getElementById("craftBody");
+const craftTabs = document.querySelectorAll(".craft-tab");
+function setCraftStep(idx) {
+  craftTabs.forEach((t, i) => {
+    const active = i === idx;
+    t.classList.toggle("active", active);
+    t.setAttribute("aria-selected", active ? "true" : "false");
+  });
+  craftBody.style.opacity = "0";
+  setTimeout(() => {
+    craftBody.innerHTML = CRAFT_STEPS[idx];
+    craftBody.style.opacity = "1";
+  }, 130);
+}
+craftTabs.forEach(tab => {
+  tab.addEventListener("click", () => setCraftStep(Number(tab.dataset.step)));
+});
+craftBody.innerHTML = CRAFT_STEPS[0];
+
+// Rabbit view switcher
+let currentRabbitMode = "final";
+function switchRabbitView(mode) {
+  currentRabbitMode = mode;
+  const imgFinal = document.getElementById("rabbitImgFinal");
+  const imgInk = document.getElementById("rabbitImgInk");
+  const btnFinal = document.getElementById("btnRabbitFinal");
+  const btnInk = document.getElementById("btnRabbitInk");
+  if (mode === "final") {
+    imgFinal.classList.remove("layer-hidden");
+    imgFinal.classList.add("active-img");
+    imgInk.classList.add("layer-hidden");
+    imgInk.classList.remove("active-img");
+    btnFinal.classList.add("active");
+    btnInk.classList.remove("active");
+  } else {
+    imgInk.classList.remove("layer-hidden");
+    imgInk.classList.add("active-img");
+    imgFinal.classList.add("layer-hidden");
+    imgFinal.classList.remove("active-img");
+    btnInk.classList.add("active");
+    btnFinal.classList.remove("active");
+  }
+}
+
+// Poem horizontal/vertical toggle
+function togglePoemDir(id, btn) {
+  const el = document.getElementById(id);
+  const isVert = el.classList.toggle("vertical");
+  btn.textContent = isVert ? "切回横排阅读" : "切换竖排古卷";
+}
+
+// Interactive colophon stamp
+function stampColophon(which) {
+  const stage = document.getElementById("stampStage");
+  const item = which === 1 ? ASSETS.seal1 : ASSETS.seal2;
+  const label = which === 1 ? "已钤「天高任鸟飞」· 展卷留念" : "已钤「耳清心定」· 展卷留念";
+  stage.innerHTML = "";
+  const img = document.createElement("img");
+  img.src = item.src;
+  img.alt = item.title;
+  img.className = "stamped-seal";
+  const cap = document.createElement("div");
+  cap.className = "stamped-caption";
+  cap.textContent = label;
+  stage.appendChild(img);
+  stage.appendChild(cap);
+}
+
+// Modal / Lightbox
+const modal = document.getElementById("modal");
+const modalImg = document.getElementById("modalImg");
+const modalTitle = document.getElementById("modalTitle");
+const modalDesc = document.getElementById("modalDesc");
+const modalZoomBtn = document.getElementById("modalZoomBtn");
+
+function openModal(item, isSeal) {
+  modalImg.src = item.src;
+  modalImg.alt = item.title;
+  modalTitle.textContent = item.title;
+  modalDesc.textContent = item.desc;
+  modalImg.classList.remove("zoomed", "seal-preview");
+  if (isSeal) {
+    modalImg.classList.add("seal-preview");
+    modalZoomBtn.style.display = "none";
+  } else {
+    modalZoomBtn.style.display = "inline-block";
+    modalZoomBtn.textContent = "放大细节";
+  }
+  modal.classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+
+function openArtworkModal(which) {
+  if (which === "work1") {
+    openModal(ASSETS.work1, false);
+  } else {
+    openModal(currentRabbitMode === "final" ? ASSETS.work2Final : ASSETS.work2Ink, false);
+  }
+}
+
+function openSealModal(which) {
+  openModal(which === 1 ? ASSETS.seal1 : ASSETS.seal2, true);
+}
+
+function toggleModalZoom() {
+  if (modalImg.classList.contains("seal-preview")) return;
+  const zoomed = modalImg.classList.toggle("zoomed");
+  modalZoomBtn.textContent = zoomed ? "还原全图" : "放大细节";
+}
+
+function closeModal() {
+  modal.classList.remove("open");
+  document.body.style.overflow = "";
+}
+
+function handleModalBgClick(e) {
+  if (e.target === modal || e.target === document.getElementById("modalBody")) {
+    closeModal();
+  }
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && modal.classList.contains("open")) closeModal();
+});
+
+// Scroll progress bar & active nav tracking
+const progressBar = document.getElementById("progressBar");
+const siteNav = document.getElementById("siteNav");
+const navAnchors = Array.from(document.querySelectorAll("#navLinks a"));
+const sections = ["top", "about", "work1", "work2", "colophon"].map(id => document.getElementById(id));
+
+function onScroll() {
+  const scrollTop = window.scrollY;
+  const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+  progressBar.style.width = Math.min(100, (scrollTop / maxScroll) * 100) + "%";
+  siteNav.classList.toggle("scrolled", scrollTop > 18);
+
+  let currentId = "top";
+  for (const sec of sections) {
+    if (sec && sec.getBoundingClientRect().top <= window.innerHeight * 0.36) {
+      currentId = sec.id;
+    }
+  }
+  navAnchors.forEach(a => {
+    a.classList.toggle("active", a.getAttribute("href") === "#" + currentId);
+  });
+}
+window.addEventListener("scroll", onScroll, { passive: true });
+onScroll();
+
+// Scroll reveal choreography
+const io = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add("in-view");
+      io.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.14, rootMargin: "0px 0px -30px 0px" });
+document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+
+// Subtle desktop pointer tilt on exhibition frames
+if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+  document.querySelectorAll("[data-tilt]").forEach(card => {
+    card.addEventListener("mousemove", (e) => {
+      const rect = card.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width - 0.5;
+      const y = (e.clientY - rect.top) / rect.height - 0.5;
+      card.style.transform = `perspective(1000px) rotateX(${(-y * 3.5).toFixed(2)}deg) rotateY(${(x * 3.5).toFixed(2)}deg)`;
+    });
+    card.addEventListener("mouseleave", () => {
+      card.style.transform = "";
+    });
+  });
+}
+</script>
+</body>
+</html>
